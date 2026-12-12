@@ -1,9 +1,21 @@
+import { pbkdf2Sync, randomBytes } from 'node:crypto';
 import { defineConfig, devices } from '@playwright/test';
+import { DEFAULT_PASSWORD } from './tests/helpers';
 
 // Fixed localhost port so the Origin/host check (WEBTERM_HOST=localhost) always matches
 // what the browser navigates to. Overridable for parallel local runs.
 const PORT = Number(process.env.WEBTERM_E2E_PORT ?? 8899);
 const BASE_URL = `http://localhost:${PORT}`;
+
+// The server refuses to start without an auth mode, so hand it a hash of the
+// password the tests log in with. Same format as PasswordHash.make(_:):
+// "pbkdf2$<iters>$<saltB64>$<hashB64>", PBKDF2-HMAC-SHA256 with a 32-byte key.
+function webtermPasswordHash(password: string): string {
+  const iters = 200_000;
+  const salt = randomBytes(16);
+  const hash = pbkdf2Sync(password, salt, iters, 32, 'sha256');
+  return `pbkdf2$${iters}$${salt.toString('base64')}$${hash.toString('base64')}`;
+}
 
 export default defineConfig({
   testDir: './tests',
@@ -52,8 +64,8 @@ export default defineConfig({
     env: {
       WEBTERM_PORT: String(PORT),
       WEBTERM_HOST: 'localhost',
-      // No WEBTERM_PASSWORD_HASH → server falls back to the default password "changeme"
-      // (prints a WARNING, which is expected).
+      // Password auth with the test-only password from tests/helpers.ts.
+      WEBTERM_PASSWORD_HASH: webtermPasswordHash(DEFAULT_PASSWORD),
     },
   },
 });
