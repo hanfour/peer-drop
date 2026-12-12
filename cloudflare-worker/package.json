@@ -20,7 +20,7 @@
     "@cloudflare/vitest-pool-workers": "^0.16.4",
     "@cloudflare/workers-types": "^4.20260511.1",
     "typescript": "^5.0.0",
-    "vitest": "^4.1.6",
+    "vitest": "^4.1.12",
     "wrangler": "^4.75.0"
   },
   "dependencies": {
